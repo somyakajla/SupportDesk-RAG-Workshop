@@ -1,0 +1,230 @@
+C:\Projects\repo\SupportDesk-RAG-Workshop\modules\2_chunking\demo.py:38: DeprecationWarning: `langchain-experimental` is being sunset and is no longer actively maintained. See https://github.com/langchain-ai/langchain-experimental/issues/87 for details.
+  from langchain_experimental.text_splitter import SemanticChunker  # AI-powered semantic chunking
+================================================================================
+MODULE 2: CHUNKING & VECTOR STORES
+================================================================================
+
+Loaded 20 support tickets
+
+================================================================================
+PART 1: Chunking Strategies
+================================================================================
+Created 20 documents
+
+Sample document length: 523 characters
+
+--- Strategy 1: Fixed-Size Chunking ---
+Created a chunk of size 205, which is longer than the specified 200
+Created a chunk of size 202, which is longer than the specified 200
+✓ Created 60 chunks
+  Chunk size: 200 chars, Overlap: 20 chars
+  Sample chunk: Ticket ID: TICK-001
+Title: Users unable to log in after password reset
+Category: Authentication
+Prio...
+
+--- Strategy 2: Recursive Character Splitting ---
+✓ Created 45 chunks
+  Tries to split on paragraph/sentence boundaries
+  Sample chunk: Ticket ID: TICK-001
+Title: Users unable to log in after password reset
+Category: Authentication
+Prio...
+
+--- Strategy 3: Semantic Chunking ---
+  Note: Semantic chunking uses embeddings to find natural break points
+
+  📝 Demo Text (3 distinct topics):
+  ----------------------------------------------------------------------
+  Topic 1: Space exploration (sentences 1-4)
+  Topic 2: Cooking recipe (sentences 5-8)
+  Topic 3: Legal case (sentences 9-12)
+  ----------------------------------------------------------------------
+
+✓ Created 3 chunks
+  Note: Semantic chunking results vary based on embedding model and threshold settings
+
+  📊 Resulting Semantic Chunks:
+  ----------------------------------------------------------------------
+
+  Chunk 1 (205 chars):
+  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    The Mars rover collected soil samples from the Jezero crater last week. Scientists believe these rocks may contain signs of ancient microbial life. NASA plans to retrieve these samples in a future mission.
+  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Chunk 2 (200 chars):
+  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    The discovery could reshape our understanding of life in the solar system. Grandma's apple pie recipe starts with peeling six large Granny Smith apples. Mix flour, sugar, and cinnamon for the filling.
+  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  Chunk 3 (365 chars):
+  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    Roll the dough thin and crimp the edges carefully. Bake at 375 degrees for 45 minutes until golden brown. The defendant was charged with breach of contract under Section 12. The plaintiff seeks damages of fifty thousand dollars plus legal fees. Both parties agreed to mediation before proceeding to trial. The judge scheduled the preliminary hearing for next month.
+  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  ✨ The chunker attempts to detect topic shifts between space → cooking → legal
+  Adjust breakpoint_threshold_amount (lower = more sensitive) if results vary.
+
+--- Strategy 4: Markdown Header Splitting ---
+✓ Created 4 chunks from markdown
+  Preserves document structure and header context
+  Sample chunk with metadata:
+    Content: # Database Troubleshooting Guide  
+## Connection Issues  
+### Timeout Errors
+If ...
+    Metadata: {'Header 1': 'Database Troubleshooting Guide', 'Header 2': 'Connection Issues', 'Header 3': 'Timeout Errors'}
+
+--- Strategy 5: HTML Header Splitting ---
+✓ Created 9 chunks from HTML
+  Respects HTML semantic structure
+  Sample chunk with metadata:
+    Content: Email Configuration Guide...
+    Metadata: {'Header 1': 'Email Configuration Guide'}
+
+--- Strategy 6: Whole Documents (No Chunking) ---
+✓ Using 20 whole documents
+  Good for small documents like our tickets
+
+================================================================================
+PART 2: Chroma Vector Store
+================================================================================
+
+Building Chroma vector store...
+C:\Projects\repo\SupportDesk-RAG-Workshop\modules\2_chunking\demo.py:426: LangChainDeprecationWarning: The class `Chroma` was deprecated in LangChain 0.2.9 and will be removed in 1.0. An updated version of the class exists in the `langchain-chroma package and should be used instead. To use it run `pip install -U `langchain-chroma` and import as `from `langchain_chroma import Chroma``.
+  existing_store = Chroma(
+✓ Chroma store created and persisted
+
+Searching in Chroma: 'Authentication problems after password reset'
+
+Top 3 results:
+
+#1
+Ticket: TICK-001
+Category: Authentication
+
+#2
+Ticket: TICK-016
+Category: Authentication
+
+#3
+Ticket: TICK-011
+Category: Authentication
+
+--- Using MMR for Diverse Results ---
+
+MMR Results (more diverse):
+
+#1
+Ticket: TICK-001
+Title: Users unable to log in after password reset
+
+#2
+Ticket: TICK-006
+Title: Email notifications not being delivered
+
+#3
+Ticket: TICK-008
+Title: File uploads failing for large files
+
+================================================================================
+PART 3: Metadata Filtering
+================================================================================
+
+Searching only in 'Authentication' category:
+
+Filtered results (3):
+
+#1
+Ticket: TICK-001
+Category: Authentication
+Content: Ticket ID: TICK-001
+Title: Users unable to log in after password reset
+Category: Authentication
+Prio...
+
+#2
+Ticket: TICK-016
+Category: Authentication
+Content: Ticket ID: TICK-016
+Title: Two-factor authentication codes not working
+Category: Authentication
+Prio...
+
+#3
+Ticket: TICK-011
+Category: Authentication
+Content: Ticket ID: TICK-011
+Title: SSO authentication broken after upgrade
+Category: Authentication
+Priority...
+
+
+Searching only 'High' priority tickets:
+
+High priority results (3):
+
+#1
+Ticket: TICK-010
+Priority: High
+
+#2
+Ticket: TICK-005
+Priority: High
+
+#3
+Ticket: TICK-017
+Priority: High
+
+================================================================================
+PART 4: Evaluating Chunking Strategies
+================================================================================
+
+Building vector stores with different chunking strategies...
+
+Test query: 'Database connection failures'
+
+Whole Documents:
+  Top result: Ticket ID: TICK-002
+Title: Database connection timeout in production
+Category: Database
+Priority: Cr...
+  Length: 526 chars
+
+Fixed Chunks:
+  Top result: Ticket ID: TICK-002
+Title: Database connection timeout in production
+Category: Database
+Priority: Cr...
+  Length: 106 chars
+
+Recursive Chunks:
+  Top result: Category: Database
+Priority: Critical
+Description: Application experiencing intermittent 500 errors....
+  Length: 233 chars
+
+================================================================================
+DEMO COMPLETE!
+================================================================================
+
+KEY TAKEAWAYS:
+━━━━━━━━━━━━━━━
+1. CHUNKING is crucial for long documents (not critical for short tickets)
+   → RecursiveCharacterTextSplitter is a good default
+   → SemanticChunker is best quality but expensive
+
+2. CHROMA offers production-ready features
+   → Persistence (survives restart)
+   → Metadata filtering (search within subsets)
+   → MMR for diverse results
+
+3. METADATA FILTERING is powerful
+   → Filter by category, priority, date, etc.
+   → Faster than post-retrieval filtering
+
+4. ALWAYS EXPERIMENT with your specific data
+   → What works for support tickets ≠ what works for PDFs
+   → Measure retrieval quality!
+
+NEXT: Module 3 - Indexing Strategies

@@ -1,0 +1,561 @@
+================================================================================
+MODULE 3: INDEXING STRATEGIES FOR RAG
+================================================================================
+
+This demo compares 5 different indexing approaches:
+1. Vector Index - Semantic similarity search (MOST COMMON)
+2. Summary Index - Search through full documents with LLM
+3. Tree Index - Hierarchical retrieval (summaries → details)
+4. Keyword Table Index - Traditional keyword matching
+5. Hybrid Retrieval - Combine multiple strategies (PRODUCTION)
+
+================================================================================
+Loading Support Tickets
+================================================================================
+✓ Loaded 20 support tickets
+
+Test Query: 'Database connection is timing out'
+
+================================================================================
+PART 1: Vector Index (Flat Index)
+================================================================================
+
+Vector indexing embeds all chunks and retrieves by semantic similarity.
+✓ Simple and effective for most use cases
+✓ Fast similarity search with vector databases
+✗ No hierarchical structure
+✗ May return fragmented chunks
+
+Vector Index: 1.23s
+✓ Created vector index
+
+Query: 'Database connection is timing out'
+With 'Authentication' filter:
+  There are several authentication-related issues reported. One involves users being unable to log in after a password reset, attributed to an outdated session token issue following a security patch. Another problem is with two-factor authentication codes not working due to server time drift, affecting a subset of users. Additionally, there is a concern about session timeouts being too short, leading to user frustration when filling out long forms. Solutions have been implemented for these issues, including session cleanup, NTP synchronization, and extending session timeouts.
+
+Vector Index Results:
+Answer: The issue of database connection timing out can occur when the connection pool is exhausted, leading to errors such as 'timeout waiting for connection'. To address this, it's important to ensure that the connection pool is appropriately sized for peak load. Increasing the maximum number of connections and optimizing long-running queries can help alleviate the problem. Additionally, implementing monitoring and alerts for connection pooling can provide insights into connection usage and help prevent future timeouts.
+
+Source Documents:
+
+1. TICK-002
+   Score: 0.5619
+   Ticket ID: TICK-002
+Title: Database connection timeout in production
+Description: Application experiencing intermittent 500 errors. Logs show 'connect...
+
+2. TICK-014
+   Score: 0.4117
+   Ticket ID: TICK-014
+Title: Session timeout too short
+Description: Users complaining about being logged out too frequently. Currently set to 15 minutes...
+
+3. TICK-013
+   Score: 0.3890
+   Ticket ID: TICK-013
+Title: Webhook deliveries failing intermittently
+Description: Outgoing webhooks to customer endpoints timing out. Retry logic exha...
+
+4. TICK-010
+   Score: 0.3768
+   Ticket ID: TICK-010
+Title: Dashboard loading extremely slowly
+Description: Admin dashboard takes 30+ seconds to load. Browser DevTools show multiple s...
+
+5. TICK-017
+   Score: 0.3645
+   Ticket ID: TICK-017
+Title: Real-time notifications delayed by several minutes
+Description: WebSocket notifications arriving 3-5 minutes late. Users se...
+
+================================================================================
+PART 2: Summary Index
+================================================================================
+
+Summary indexing searches through document summaries/titles.
+✓ Good for high-level queries
+✓ Returns full documents, not fragments
+✗ Slower for large datasets (linear scan)
+✗ No vector similarity search
+
+Summary Index: 0.03s
+✓ Created summary index
+
+Query: 'Database connection is timing out'
+
+Summary Index Results:
+Answer: The application is experiencing intermittent 500 errors due to a 'connection pool exhausted' issue, which leads to database connection timeouts. This affects approximately 20% of requests during peak hours. The resolution involved increasing the maximum number of database connections from 20 to 100, adding connection pooling monitoring and alerts, and optimizing long-running queries that were holding connections.
+
+Source Documents:
+
+1. TICK-001
+   Ticket ID: TICK-001
+Title: Users unable to log in after password reset
+Description: Multiple users reporting authentication failures after performing ...
+
+2. TICK-002
+   Ticket ID: TICK-002
+Title: Database connection timeout in production
+Description: Application experiencing intermittent 500 errors. Logs show 'connect...
+
+3. TICK-003
+   Ticket ID: TICK-003
+Title: Payment processing fails for international cards
+Description: Customers using non-US credit cards receiving 'Payment declin...
+
+================================================================================
+PART 3: Tree Index (Hierarchical Retrieval)
+================================================================================
+
+⚠️  NOTE: Tree Index makes many LLM calls during build.
+    Using first 10 documents to reduce API calls.
+    This may take 1-2 minutes. Please wait...
+
+Tree indexing builds a hierarchical structure from leaf to root.
+- Queries start at summary level, then drill down
+✓ Preserves document context and relationships
+✓ Efficient for large document collections
+✗ More complex to build and maintain
+
+Building Tree Index with 20 documents...
+✓ Created tree index with hierarchical structure
+
+Query: 'Database connection is timing out'
+
+Tree Index Results:
+Answer: The issue of database connection timing out is not addressed in the provided information. It focuses on an API returning inconsistent data due to caching issues and the resolution implemented for that specific problem. Further investigation into the database connection settings or server performance may be necessary to resolve the timeout issue.
+
+Source Documents:
+
+1. TICK-018
+   Ticket ID: TICK-018
+Title: API returning inconsistent data
+Description: Same API endpoint returning different results for identical requests within se...
+
+================================================================================
+PART 4: Keyword Table Index
+================================================================================
+
+⚠️  NOTE: Keyword Index makes LLM calls to extract keywords.
+    Using first 10 documents to reduce API calls.
+    This may take 1-2 minutes. Please wait...
+
+Keyword indexing extracts keywords and uses exact/fuzzy matching.
+✓ No embeddings needed - works without vector DB
+✓ Good for keyword-specific queries
+✗ No semantic understanding
+✗ Misses synonyms and related concepts
+
+Building Keyword Index with 20 documents...
+Keyword Index: 38.15s
+
+✓ Extracted 250 unique keywords:
+  '1' → 1 document(s)
+  '17' → 1 document(s)
+  '256' → 1 document(s)
+  '413' → 1 document(s)
+  '413 error' → 1 document(s)
+  '8' → 1 document(s)
+  'acceptance' → 1 document(s)
+  'acceptance window' → 1 document(s)
+  'accounts' → 1 document(s)
+  'accuracy' → 1 document(s)
+  'aggressive' → 1 document(s)
+  'alerts' → 3 document(s)
+  'anonymization' → 1 document(s)
+  'api' → 2 document(s)
+  'apis' → 1 document(s)
+  'app' → 2 document(s)
+  'app servers' → 1 document(s)
+  'apps' → 1 document(s)
+  'ascii' → 1 document(s)
+  'async' → 1 document(s)
+  'async/await' → 1 document(s)
+  'authentication' → 3 document(s)
+  'authenticator' → 1 document(s)
+  'authenticator apps' → 1 document(s)
+  'await' → 1 document(s)
+  'background' → 1 document(s)
+  'background worker' → 1 document(s)
+  'backlog' → 1 document(s)
+  'backup' → 1 document(s)
+  'balancer' → 1 document(s)
+  'batch' → 2 document(s)
+  'batch operations' → 1 document(s)
+  'batch processing' → 1 document(s)
+  'blacklisted' → 1 document(s)
+  'body' → 1 document(s)
+  'body-parser' → 1 document(s)
+  'bom' → 1 document(s)
+  'cache' → 1 document(s)
+  'cache invalidation' → 1 document(s)
+  'caching' → 2 document(s)
+  'cards' → 1 document(s)
+  'characters' → 1 document(s)
+  'cleanup' → 2 document(s)
+  'client_max_body_size' → 1 document(s)
+  'close' → 1 document(s)
+  'cluster' → 1 document(s)
+  'codes' → 1 document(s)
+  'compatibility' → 2 document(s)
+  'compliance' → 1 document(s)
+  'configuration' → 2 document(s)
+  'connection' → 1 document(s)
+  'connection pool' → 1 document(s)
+  'constraint' → 1 document(s)
+  'consumer' → 1 document(s)
+  'context' → 1 document(s)
+  'context managers' → 1 document(s)
+  'corrupt' → 1 document(s)
+  'corrupted' → 2 document(s)
+  'crashes' → 1 document(s)
+  'credentials' → 1 document(s)
+  'cron' → 1 document(s)
+  'cron job' → 1 document(s)
+  'csv' → 1 document(s)
+  'currency' → 1 document(s)
+  'cursor' → 1 document(s)
+  'cursor.close()' → 1 document(s)
+  'cursors' → 1 document(s)
+  'dashboard' → 2 document(s)
+  'data' → 3 document(s)
+  'data anonymization' → 1 document(s)
+  'database' → 3 document(s)
+  'database cursors' → 1 document(s)
+  'db' → 1 document(s)
+  'db operations' → 1 document(s)
+  'declined' → 1 document(s)
+  'delayed' → 1 document(s)
+  'delete' → 1 document(s)
+  'delivered' → 1 document(s)
+  'deliveries' → 1 document(s)
+  'disk' → 1 document(s)
+  'disk space' → 1 document(s)
+  'dmarc' → 1 document(s)
+  'elasticsearch' → 1 document(s)
+  'email' → 1 document(s)
+  'encoding' → 1 document(s)
+  'endpoint' → 1 document(s)
+  'endpoints' → 1 document(s)
+  'error' → 3 document(s)
+  'errors' → 3 document(s)
+  'exc_bad_access' → 1 document(s)
+  'export' → 1 document(s)
+  'express' → 1 document(s)
+  'factor' → 1 document(s)
+  'failed' → 1 document(s)
+  'failing' → 1 document(s)
+  'failures' → 1 document(s)
+  'file' → 1 document(s)
+  'file uploads' → 1 document(s)
+  'files' → 3 document(s)
+  'foreign' → 1 document(s)
+  'foreign key' → 1 document(s)
+  'forms' → 1 document(s)
+  'frequently' → 1 document(s)
+  'functionality' → 3 document(s)
+  'gateway' → 1 document(s)
+  'gdpr' → 1 document(s)
+  'generating' → 1 document(s)
+  'generation' → 1 document(s)
+  'health' → 1 document(s)
+  'idp' → 1 document(s)
+  'image' → 1 document(s)
+  'inconsistent' → 1 document(s)
+  'increase' → 1 document(s)
+  'index' → 1 document(s)
+  'indexes' → 1 document(s)
+  'integration' → 1 document(s)
+  'intermittently' → 1 document(s)
+  'international' → 1 document(s)
+  'invalid' → 1 document(s)
+  'invalid codes' → 1 document(s)
+  'invalidation' → 1 document(s)
+  'ios' → 1 document(s)
+  'ios 17' → 1 document(s)
+  'job' → 1 document(s)
+  'jobs' → 1 document(s)
+  'join' → 1 document(s)
+  'js' → 1 document(s)
+  'key' → 1 document(s)
+  'large' → 1 document(s)
+  'large files' → 1 document(s)
+  'leak' → 1 document(s)
+  'legitimate' → 1 document(s)
+  'legitimate users' → 1 document(s)
+  'limiting' → 1 document(s)
+  'load' → 1 document(s)
+  'load balancer' → 1 document(s)
+  'loading' → 1 document(s)
+  'log' → 1 document(s)
+  'logged' → 1 document(s)
+  'logging' → 1 document(s)
+  'logs' → 1 document(s)
+  'managers' → 1 document(s)
+  'manual' → 1 document(s)
+  'manual report' → 1 document(s)
+  'max_connections' → 1 document(s)
+  'media' → 1 document(s)
+  'memory' → 1 document(s)
+  'memory increase' → 1 document(s)
+  'memory leak' → 1 document(s)
+  'memory usage' → 1 document(s)
+  'messages' → 1 document(s)
+  'misconfigured' → 1 document(s)
+  'misconfigured ntp' → 1 document(s)
+  'mobile' → 1 document(s)
+  'monitoring' → 3 document(s)
+  'monitoring alerts' → 2 document(s)
+  'networking' → 1 document(s)
+  'nginx' → 1 document(s)
+  'node' → 1 document(s)
+  'node.js' → 1 document(s)
+  'non' → 1 document(s)
+  'non-ascii' → 1 document(s)
+  'notifications' → 2 document(s)
+  'ntp' → 1 document(s)
+  'operations' → 2 document(s)
+  'optimization' → 1 document(s)
+  'parser' → 1 document(s)
+  'password' → 2 document(s)
+  'patterns' → 1 document(s)
+  'payment' → 1 document(s)
+  'pdf' → 1 document(s)
+  'pdf files' → 1 document(s)
+  'performance' → 1 document(s)
+  'pool' → 1 document(s)
+  'priority' → 1 document(s)
+  'processing' → 4 document(s)
+  'production' → 1 document(s)
+  'queries' → 2 document(s)
+  'queue' → 1 document(s)
+  'rabbitmq' → 1 document(s)
+  'rate' → 1 document(s)
+  'rate limiting' → 1 document(s)
+  'ratelimit' → 1 document(s)
+  'real' → 1 document(s)
+  'real-time' → 1 document(s)
+  'redis' → 1 document(s)
+  'renewal' → 1 document(s)
+  'report' → 1 document(s)
+  'reports' → 1 document(s)
+  'requests' → 1 document(s)
+  'reset' → 2 document(s)
+  'resolution' → 1 document(s)
+  'response' → 1 document(s)
+  'results' → 2 document(s)
+  'retries' → 1 document(s)
+  'saml' → 1 document(s)
+  'scheduled' → 1 document(s)
+  'scheduled reports' → 1 document(s)
+  'search' → 1 document(s)
+  'security' → 1 document(s)
+  'sensitive' → 1 document(s)
+  'server' → 1 document(s)
+  'server time' → 1 document(s)
+  'servers' → 1 document(s)
+  'session' → 2 document(s)
+  'sha' → 1 document(s)
+  'sha-1' → 1 document(s)
+  'sha-256' → 1 document(s)
+  'slow' → 1 document(s)
+  'smtp' → 1 document(s)
+  'soft' → 1 document(s)
+  'soft delete' → 1 document(s)
+  'space' → 1 document(s)
+  'special' → 1 document(s)
+  'special characters' → 1 document(s)
+  'spf' → 1 document(s)
+  'sso' → 1 document(s)
+  'synchronization' → 1 document(s)
+  'thumbnails' → 1 document(s)
+  'ticket_id' → 1 document(s)
+  'tiered' → 1 document(s)
+  'time' → 2 document(s)
+  'time accuracy' → 1 document(s)
+  'time-sensitive' → 1 document(s)
+  'timeout' → 4 document(s)
+  'totp' → 1 document(s)
+  'totp codes' → 1 document(s)
+  'transactions' → 1 document(s)
+  'two' → 1 document(s)
+  'two-factor authentication' → 1 document(s)
+  'upgrade' → 1 document(s)
+  'upload' → 1 document(s)
+  'upload failed' → 1 document(s)
+  'uploads' → 1 document(s)
+  'urlsession' → 1 document(s)
+  'usage' → 2 document(s)
+  'usage patterns' → 1 document(s)
+  'user' → 1 document(s)
+  'user accounts' → 1 document(s)
+  'users' → 4 document(s)
+  'utf' → 1 document(s)
+  'utf-8' → 1 document(s)
+  'validation' → 2 document(s)
+  'warning' → 1 document(s)
+  'webhook' → 1 document(s)
+  'websocket' → 1 document(s)
+  'window' → 1 document(s)
+  'worker' → 1 document(s)
+  'x' → 1 document(s)
+  'x-ratelimit' → 1 document(s)
+
+✓ Created keyword table index
+
+Keyword-specific query: 'TICK-001'
+
+Query: 'TICK-001'
+Result: Empty Response
+
+Keyword Index Results:
+Answer: Empty Response
+
+Source Documents:
+
+================================================================================
+Exercise 5: Compare Index Types Side-by-Side
+================================================================================
+============================================================
+Query: 'authentication login problem'
+============================================================
+
+Vector Index:
+  There have been reports of users experiencing authentication failures, particularly after performing a password reset, resulting in an 'Invalid creden...
+
+Keyword Index:
+  There are several authentication login problems reported. One issue involves users being unable to log in after a password reset, receiving an 'Invali...
+
+============================================================
+Query: 'database timeout error'
+============================================================
+
+Vector Index:
+  The issue involves intermittent 500 errors due to a 'connection pool exhausted' message, which indicates that the database connection pool was too sma...
+
+Keyword Index:
+  The issue involves intermittent 500 errors due to a 'connection pool exhausted' message, which indicates that the database connection pool was too sma...
+
+============================================================
+Query: 'TICK-005'
+============================================================
+
+Vector Index:
+  There is no information available for ticket ID TICK-005....
+
+Keyword Index:
+  Empty Response...
+
+
+================================================================================
+Exercise 6: Save and Load an Index
+================================================================================
+Building index...
+✓ Saved to ./my_saved_index
+
+Loading index...
+✓ Loaded from disk
+
+Query: 'login problem'
+Result: There have been reports of users experiencing login issues, particularly after a password reset, where they receive an 'Invalid credentials' error message. This problem arose following a recent security patch deployment. The resolution involved clearing all active sessions and enforcing re-authentication, along with implementing automatic session cleanup upon password changes.
+
+================================================================================
+PART 5: Hybrid Retrieval
+================================================================================
+
+Hybrid retrieval combines multiple indexes for better results.
+- Typically combines vector (semantic) + keyword (exact match)
+✓ Best of both worlds - semantic + exact matching
+✓ More robust to query variations
+✓ Higher overall accuracy
+✗ Slower (multiple searches)
+✗ Requires result fusion logic
+
+✓ Using Vector + Keyword hybrid approach
+
+Query: 'login problem'
+
+Hybrid Retrieval Results (Combined):
+
+1. TICK-001
+   Score: 0.3877
+   Ticket ID: TICK-001
+Title: Users unable to log in after password reset
+Description: Multiple users reporting authentication failures after performing ...
+
+2. TICK-014
+   Score: 0.3781
+   Ticket ID: TICK-014
+Title: Session timeout too short
+Description: Users complaining about being logged out too frequently. Currently set to 15 minutes...
+
+3. TICK-016
+   Score: 0.3275
+   Ticket ID: TICK-016
+Title: Two-factor authentication codes not working
+Description: Users unable to log in with TOTP codes from authenticator apps. Co...
+
+================================================================================
+COMPARISON SUMMARY
+================================================================================
+
+┌────────────────────┬───────────────────────────────┬──────────┬───────────┐
+│ Index Type         │ Best For                      │ Speed    │ Accuracy  │
+├────────────────────┼───────────────────────────────┼──────────┼───────────┤
+│ Vector Index       │ General semantic search       │ Fast     │ High      │
+│ Summary Index      │ High-level queries (small)    │ Slow     │ Medium    │
+│ Tree Index         │ Large docs, hierarchical      │ Medium   │ High      │
+│ Keyword Index      │ Exact keyword matching        │ Fast     │ Medium    │
+│ Hybrid Retrieval   │ Production systems            │ Medium   │ Highest   │
+└────────────────────┴───────────────────────────────┴──────────┴───────────┘
+
+DECISION FLOWCHART:
+───────────────────
+                    ┌─────────────────────┐
+                    │ What's your use case?│
+                    └──────────┬──────────┘
+                               │
+           ┌───────────────────┼───────────────────┐
+           ▼                   ▼                   ▼
+    Small dataset       Large dataset        Production
+    (<100 docs)         (1000s+ docs)        (any size)
+           │                   │                   │
+           ▼                   ▼                   ▼
+    Vector Index          Tree Index         Hybrid
+    (simple, fast)     (hierarchical)    (Vector + Keyword)
+
+RECOMMENDATIONS:
+────────────────
+1. START with Vector Index - Works well for 90% of use cases
+2. ADD Keyword Index for specific terminology/codes (error codes, IDs)
+3. USE Tree Index for very large document collections (1000s+)
+4. COMBINE Vector + Keyword for production (Hybrid)
+5. AVOID Summary Index for large datasets (doesn't scale)
+
+PRODUCTION BEST PRACTICE:
+─────────────────────────
+Vector Index + Keyword Index + Reciprocal Rank Fusion (RRF)
+
+
+================================================================================
+DEMO COMPLETE!
+================================================================================
+
+KEY TAKEAWAYS:
+──────────────
+1. Vector Index is your DEFAULT choice
+   - Semantic search, fast, effective for most cases
+
+2. Keyword Index is your COMPLEMENT
+   - Catches exact matches that vectors miss
+
+3. Hybrid = Vector + Keyword = PRODUCTION QUALITY
+   - Best accuracy, slightly slower
+
+4. Tree Index for SCALE
+   - Use when dataset is too large for flat vector search
+
+5. Always MEASURE retrieval quality
+   - Next module: Evaluation metrics!
+
+NEXT: Module 4 - Building the RAG Pipeline

@@ -43,7 +43,9 @@ LlamaIndex excels at: Document indexing, retrieval patterns
 import json
 import os
 import httpx
+import time
 from dotenv import load_dotenv
+from llama_index.core.vector_stores import MetadataFilters, ExactMatchFilter
 
 # LlamaIndex core components
 from llama_index.core import (
@@ -52,6 +54,8 @@ from llama_index.core import (
     TreeIndex,           # Hierarchical summarization tree
     KeywordTableIndex,   # Inverted keyword index
     Document,            # Document wrapper with text + metadata
+    StorageContext,
+    load_index_from_storage,
     Settings             # Global configuration
 )
 from llama_index.embeddings.openai import OpenAIEmbedding
@@ -143,9 +147,13 @@ Priority: {ticket['priority']}"""
     documents.append(doc)
 
 print(f"✓ Loaded {len(documents)} support tickets")
+## Exercise 1: Change the Query (Easy)
+##**TODO**: Modify the demo to search for a different type of issue.
 
 # Test query - we'll use this across all index types
-query = "How do I fix authentication issues after password reset?"
+#query = "How do I fix authentication issues after password reset?"
+query = "Database connection is timing out"
+
 print(f"\nTest Query: '{query}'")
 
 # ============================================================================
@@ -205,7 +213,14 @@ print("✗ May return fragmented chunks\n")
 #   2. Embedding each chunk via Settings.embed_model
 #   3. Storing vectors in memory (or a vector store if configured)
 # -----------------------------------------------------------------------------
+## Exercise 8: Benchmark Index Build Time (Medium)
+##**Task**: Measure build time with a tiny timing patch.
+# Vector Index
+start = time.time()
 vector_index = VectorStoreIndex.from_documents(documents)
+vector_time = time.time() - start
+print(f"Vector Index: {vector_time:.2f}s")
+
 
 # -----------------------------------------------------------------------------
 # Create Query Engine
@@ -214,11 +229,29 @@ vector_index = VectorStoreIndex.from_documents(documents)
 #   - similarity_top_k=3: Return top 3 most similar documents
 #   - The engine handles: embed query → search → synthesize response
 # -----------------------------------------------------------------------------
-vector_query_engine = vector_index.as_query_engine(similarity_top_k=3)
+## Exercise 2: Adjust the Number of Results (Easy)
+##**TODO**: Get more search results from the Vector Index.
+##vector_query_engine = vector_index.as_query_engine(similarity_top_k=3)
+
+vector_query_engine = vector_index.as_query_engine(similarity_top_k=5)
 
 print("✓ Created vector index")
 print(f"\nQuery: '{query}'")
 vector_response = vector_query_engine.query(query)
+
+## Exercise 7: Add Metadata Filtering (Medium)
+##**Task**: Filter search results by category with one filter object.
+# Query WITH category filter
+print("With 'Authentication' filter:")
+filters = MetadataFilters(filters=[
+    ExactMatchFilter(key="category", value="Authentication")
+])
+filtered_engine = vector_index.as_query_engine(similarity_top_k=3, filters=filters)
+filtered_response = filtered_engine.query("system problem")
+print(f"  {filtered_response}")
+
+### finished 7
+
 
 print("\nVector Index Results:")
 print(f"Answer: {vector_response.response}\n")
@@ -291,7 +324,11 @@ print("✗ No vector similarity search\n")
 # NOTE: No embeddings are generated!
 # Documents are stored as-is for sequential LLM evaluation
 # -----------------------------------------------------------------------------
+# Summary Index (note: doesn't pre-build, so fast to create)
+start = time.time()
 summary_index = SummaryIndex.from_documents(documents)
+summary_time = time.time() - start
+print(f"Summary Index: {summary_time:.2f}s")
 
 # -----------------------------------------------------------------------------
 # Query Engine with Tree Summarize
@@ -453,7 +490,14 @@ tree_index = TreeIndex.from_documents(tree_documents)
 # At each level, the LLM scores ALL children for relevance to the query,
 # then follows only the top `child_branch_factor` branches downward.
 # -----------------------------------------------------------------------------
-tree_query_engine = tree_index.as_query_engine(child_branch_factor=2)
+## Exercise 3: Change the Tree Index Branch Factor (Easy)
+##**TODO**: Modify how many branches the Tree Index explores.
+
+#tree_query_engine = tree_index.as_query_engine(child_branch_factor=2)
+
+# Explore only 1 branch (more focused, might miss relevant info)
+tree_query_engine = tree_index.as_query_engine(child_branch_factor=1)
+
 
 print("✓ Created tree index with hierarchical structure")
 print(f"\nQuery: '{query}'")
@@ -549,7 +593,11 @@ print(f"Building Keyword Index with {len(keyword_documents)} documents...")
 # Builds inverted index: keyword → [document IDs]
 # Alternative: Use simple regex/rule-based extraction (faster, no LLM)
 # -----------------------------------------------------------------------------
+# Keyword Index
+start = time.time()
 keyword_index = KeywordTableIndex.from_documents(keyword_documents)
+keyword_time = time.time() - start
+print(f"Keyword Index: {keyword_time:.2f}s")
 
 # Show the extracted keyword table (inverted index)
 keyword_table = keyword_index.index_struct.table
@@ -561,14 +609,26 @@ for keyword, node_ids in sorted(keyword_table.items()):
 keyword_query_engine = keyword_index.as_query_engine()
 
 print("\n✓ Created keyword table index")
-print(f"\nQuery: '{query}'")
+
+## Exercise 4: Test a Keyword-Specific Query (Easy)
+
+##**TODO**: See how Keyword Index handles exact term matching.
+
+# Test keyword-specific query
+keyword_query = "TICK-001"
+
+print(f"\nKeyword-specific query: '{keyword_query}'")
+print(f"\nQuery: '{keyword_query}'")
 
 # Query process:
 # 1. Extract keywords from query (via LLM)
 # 2. Look up documents in inverted index
 # 3. Return documents containing query keywords
 # 4. Synthesize answer from matched documents
-keyword_response = keyword_query_engine.query(query)
+#keyword_response = keyword_query_engine.query(query)
+
+keyword_response = keyword_query_engine.query(keyword_query)
+print(f"Result: {keyword_response.response}")
 
 print("\nKeyword Index Results:")
 print(f"Answer: {keyword_response.response}\n")
@@ -576,6 +636,61 @@ print("Source Documents:")
 for i, node in enumerate(keyword_response.source_nodes[:3], 1):
     print(f"\n{i}. {node.metadata.get('ticket_id', 'Unknown')}")
     print(f"   {node.text[:150]}...")
+
+
+## Exercise 5: Compare Index Types Side-by-Side (Medium)
+##**Task**: Run the same query through two index types and compare with minimal edits.
+print("\n" + "="*80)
+print("Exercise 5: Compare Index Types Side-by-Side")
+print("="*80) 
+
+# Compare on 3 queries
+test_queries = [
+    "authentication login problem",
+    "database timeout error",
+    "TICK-005"
+]
+
+for query in test_queries:
+    print("=" * 60)
+    print(f"Query: '{query}'")
+    print("=" * 60)
+    
+    # Vector Index
+    vec_response = vector_index.as_query_engine(similarity_top_k=3).query(query)
+    print(f"\nVector Index:")
+    print(f"  {str(vec_response)[:150]}...")
+    
+    # Keyword Index
+    kw_response = keyword_index.as_query_engine().query(query)
+    print(f"\nKeyword Index:")
+    print(f"  {str(kw_response)[:150]}...")
+    
+    print()
+
+## Exercise 6: Save and Load an Index (Medium)
+##**Task**: Persist and reload index with a small patch.
+print("\n" + "="*80)
+print("Exercise 6: Save and Load an Index")
+print("="*80) 
+
+# Step 1: Build and save
+print("Building index...")
+vector_index.storage_context.persist(persist_dir="./my_saved_index")
+print("✓ Saved to ./my_saved_index")
+
+# Step 2: Load from disk
+print("\nLoading index...")
+storage_context = StorageContext.from_defaults(persist_dir="./my_saved_index")
+loaded_index = load_index_from_storage(storage_context)
+print("✓ Loaded from disk")
+
+# Step 3: Test it works
+query = "login problem"
+response = loaded_index.as_query_engine().query(query)
+print(f"\nQuery: '{query}'")
+print(f"Result: {response}")
+
 
 # ============================================================================
 # PART 5: Hybrid Retrieval
