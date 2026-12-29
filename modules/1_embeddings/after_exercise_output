@@ -1,0 +1,161 @@
+Initializing OpenAI client...
+Using OpenAI model: text-embedding-3-small
+Embedding dimension: 1536
+
+Loading support tickets...
+Loaded 20 support tickets
+
+================================================================================
+SAMPLE TICKET:
+================================================================================
+ID: TICK-001
+Title: Users unable to log in after password reset
+Description: Multiple users reporting authentication failures after performing password reset. Error message: 'Invalid credentials'. Issue started after recent security patch deployment....
+Category: Authentication
+Priority: High
+
+================================================================================
+PART 1: Generating Embeddings
+================================================================================
+
+Generating embeddings for all tickets...
+✓ Generated embeddings with shape: (20, 1536)
+  (20 tickets × 1536 dimensions)
+
+First 10 values of embedding for ticket 1:
+[-0.00804901  0.05169678  0.05490112  0.02615356 -0.01284027 -0.02456665
+ -0.00463486  0.06231689 -0.00147438  0.00542068]
+  (These 1536 numbers encode the semantic meaning of the text)
+
+================================================================================
+PART 2: Computing Similarity Scores
+================================================================================
+
+Search Query: 'Database is running very slowly'
+Query embedding shape: (1, 1536)
+
+Computed similarity scores for 20 tickets
+Similarity range: [0.1501, 0.5245]
+
+================================================================================
+PART 3: Finding Most Similar Tickets
+================================================================================
+
+Top 10 most similar tickets to query: 'Database is running very slowly'
+--------------------------------------------------------------------------------
+
+#1 - Similarity: 0.5245
+Ticket ID: TICK-010
+Title: Dashboard loading extremely slowly
+Category: Performance | Priority: High
+Description: Admin dashboard takes 30+ seconds to load. Browser DevTools show multiple slow database queries. Page becomes unresponsive during load. Affects all us...
+
+================================================================================
+PART 4: Visualizing Similarity Relationships
+================================================================================
+
+Embeddings capture semantic relationships through similarity scores.
+Let's visualize these relationships using exact similarity measurements.
+
+Creating similarity heatmap...
+✓ Visualization saved as 'embeddings_similarity_analysis.png'
+
+KEY INSIGHTS FROM THIS VISUALIZATION:
+  • Left heatmap: Shows TRUE pairwise similarities in 1536D space
+  • Right chart: Query similarity scores (what drives retrieval)
+  • High similarity (green) = semantically similar content
+  • Low similarity (red) = different topics/meanings
+  • These scores are EXACT - they show true relationships in 1536D space!
+
+================================================================================
+PART 5: Try Different Queries
+================================================================================
+
+Testing semantic search with different queries:
+
+Query: 'Database is timing out'
+  → Best match: Database connection timeout in production
+  → Similarity: 0.5940
+
+Query: 'Payment not working for foreign customers'
+  → Best match: Payment processing fails for international cards
+  → Similarity: 0.6146
+
+Query: 'App crashes on iPhone'
+  → Best match: Mobile app crashes on iOS 17
+  → Similarity: 0.5889
+
+Query: 'Emails are not being sent'
+  → Best match: Email notifications not being delivered
+  → Similarity: 0.6288
+
+================================================================================
+COMPARING TWO QUERIES
+================================================================================
+
+Query: 'Login authentication failed'
+  Best match: Users unable to log in after password reset
+  Score: 0.4617
+
+Query: 'Slow database performance'
+  Best match: Dashboard loading extremely slowly
+  Score: 0.5088
+
+================================================================================
+DEMO COMPLETE!
+================================================================================
+
+KEY TAKEAWAYS:
+━━━━━━━━━━━━━━
+1. EMBEDDINGS convert text → 1536-dimensional vectors
+   Each vector encodes the semantic "meaning" of the text
+
+2. COSINE SIMILARITY measures how similar two vectors are
+   Range: -1 to 1 (higher = more similar)
+
+3. SEMANTIC SEARCH finds meaning, not just keywords
+   "password reset" matches "forgot credentials"!
+
+4. THE SAME MODEL must be used for queries and documents
+   Different models = incompatible vector spaces
+
+5. SIMILARITY SCORES are the truth
+   Don't trust 2D visualizations - they lose information
+
+CONNECTION TO RAG:
+━━━━━━━━━━━━━━━━━
+In RAG, we use embeddings to find relevant documents,
+then pass those documents to an LLM for generation.
+
+Query → [Embed] → [Search] → Top Documents → [LLM] → Answer
+
+NEXT: Module 2 - Chunking & Vector Stores
+
+Similarity Matrix:
+--------------------------------------------------
+0.778  'User authentication failed...' vs 'Login credentials rejected...'
+0.545  'User authentication failed...' vs 'Cannot sign in to account...'
+0.447  'User authentication failed...' vs 'Database connection timeout...'
+0.570  'Login credentials rejected...' vs 'Cannot sign in to account...'
+0.473  'Login credentials rejected...' vs 'Database connection timeout...'
+0.311  'Cannot sign in to account...' vs 'Database connection timeout...'
+All categories:
+  0.401 [Authentication] Users unable to log in after password reset
+  0.376 [Authentication] Session timeout too short
+  0.323 [Email] Email notifications not being delivered
+  0.323 [Authentication] SSO authentication broken after upgrade
+  0.318 [Authentication] Two-factor authentication codes not working
+
+Only 'Authentication' category:
+  0.401 [Authentication] Users unable to log in after password reset
+  0.376 [Authentication] Session timeout too short
+  0.323 [Authentication] SSO authentication broken after upgrade
+  0.318 [Authentication] Two-factor authentication codes not working
+Method 1: Single API calls...
+  Time: 2.71 seconds
+
+Method 2: Batch API call...
+  Time: 0.45 seconds
+
+✓ Batch is 6.1x faster!
+  Always batch your embeddings in production!

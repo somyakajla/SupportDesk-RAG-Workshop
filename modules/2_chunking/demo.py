@@ -127,16 +127,23 @@ print(f"\nSample document length: {len(documents[0].page_content)} characters")
 # CONS: May split mid-word or mid-sentence (no semantic awareness)
 # =============================================================================
 print("\n--- Strategy 1: Fixed-Size Chunking ---")
+## Exercise 1: Change the Chunk Size (Easy)
+## TODO : Modify the demo to use larger chunks.
+'''chunk_size = 200
+chunk_overlap = 20'''
+
+chunk_size = 500
+chunk_overlap = 50
 
 fixed_splitter = CharacterTextSplitter(
-    chunk_size=200,      # Maximum characters per chunk
-    chunk_overlap=20,    # Characters to repeat between chunks (10% overlap)
-    separator="\n"       # Prefer splitting on newlines when possible
+    chunk_size = chunk_size,        # maximum characters per chunk
+    chunk_overlap = chunk_overlap,      # character to repeat between chunks
+    separator = "\n"         # prefer splitting on new lines when possible
 )
 fixed_chunks = fixed_splitter.split_documents(documents)
 
 print(f"✓ Created {len(fixed_chunks)} chunks")
-print(f"  Chunk size: 200 chars, Overlap: 20 chars")
+print(f"  Chunk size: {chunk_size} chars, overlap: {chunk_overlap} chars")
 print(f"  Sample chunk: {fixed_chunks[0].page_content[:100]}...")
 
 # =============================================================================
@@ -163,18 +170,29 @@ print(f"  Sample chunk: {fixed_chunks[0].page_content[:100]}...")
 # =============================================================================
 print("\n--- Strategy 2: Recursive Character Splitting ---")
 
-recursive_splitter = RecursiveCharacterTextSplitter(
-    chunk_size=300,      # Max characters per chunk
-    chunk_overlap=50,    # 50 char overlap (~17%)
-    # Separators tried in ORDER - most specific first!
-    separators=[
-        "\n\n",  # 1st: Paragraph breaks (best split point)
-        "\n",    # 2nd: Line breaks
-        ". ",    # 3rd: Sentence boundaries
-        " "      # 4th: Word boundaries (last resort for text)
-    ]
-)
+## Exercise 5: Compare Chunk Sizes (Medium)
+
+##**Task**: See how chunk size affects chunk counts with a tiny loop.
+chunk_sizes = [100, 200, 300, 500, 10000]
+
+print("Chunk Size | # Chunks | Avg Chunk Length")
+print("-" * 45)
+
+for size in chunk_sizes: 
+    recursive_splitter = RecursiveCharacterTextSplitter(
+        chunk_size=size,      # Max characters per chunk
+        chunk_overlap=size//10,    # 50 char overlap (~17%)
+        # Separators tried in ORDER - most specific first!
+        separators=[
+            "\n\n",  # 1st: Paragraph breaks (best split point)
+            "\n",    # 2nd: Line breaks
+            ". ",    # 3rd: Sentence boundaries
+            " "      # 4th: Word boundaries (last resort for text)
+        ]
+    )
 recursive_chunks = recursive_splitter.split_documents(documents)
+avg_len = sum(len(c.page_content) for c in recursive_chunks) // len(recursive_chunks) if recursive_chunks else 0
+print(f"{size:>10} | {len(recursive_chunks):>8} | {avg_len:>16}")
 
 print(f"✓ Created {len(recursive_chunks)} chunks")
 print(f"  Tries to split on paragraph/sentence boundaries")
@@ -199,7 +217,8 @@ print("  Note: Semantic chunking uses embeddings to find natural break points")
 # Initialize OpenAI embeddings for semantic chunker
 # IMPORTANT: This costs money! Each sentence needs an embedding API call
 embeddings_model = OpenAIEmbeddings(
-    model=os.getenv('OPENAI_EMBEDDING_MODEL', 'text-embedding-3-small')
+    model=os.getenv('OPENAI_EMBEDDING_MODEL', 'text-embedding-3-small'),
+    check_embedding_ctx_length=False
 )
 
 # Demo with a paragraph that has CLEAR topic shifts
@@ -404,10 +423,15 @@ print("="*80)
 
 # Use LangChain's embedding wrapper (handles API calls internally)
 embeddings_model = OpenAIEmbeddings(
-    model=os.getenv('OPENAI_EMBEDDING_MODEL', 'text-embedding-3-small')
+    model=os.getenv('OPENAI_EMBEDDING_MODEL', 'text-embedding-3-small'),
+    check_embedding_ctx_length=False
 )
+## Exercise 2: Change the Search Query (Easy)
+## **Task**: Test the vector store with a different query.
 
-query = "Authentication problems after password reset"
+'''query = "Authentication problems after password reset"'''
+
+query = "Database is timing out frequently"
 
 print("\nBuilding Chroma vector store...")
 
@@ -437,13 +461,29 @@ print("✓ Chroma store created and persisted")
 # Basic Similarity Search
 # -----------------------------------------------------------------------------
 print(f"\nSearching in Chroma: '{query}'")
-chroma_results = chroma_store.similarity_search(query, k=3)
+## Exercise 3: Adjust Number of Results (Easy)
+##**Task**: Get more search results by changing k.
+'''chroma_results = chroma_store.similarity_search(query, k=3)'''
+
+chroma_results = chroma_store.similarity_search(query, k=5)
+
 
 print(f"\nTop {len(chroma_results)} results:")
 for i, doc in enumerate(chroma_results, 1):
     print(f"\n#{i}")
     print(f"Ticket: {doc.metadata['ticket_id']}")
     print(f"Category: {doc.metadata['category']}")
+
+## Exercise 6: Add Similarity Scores to Results (Medium)
+##**TODO**: Display similarity scores alongside search results.
+
+chroma_results_scores = chroma_store.similarity_search_with_score(query, k=3)
+print(f"\nTop {len(chroma_results_scores)} results:")
+for i, (doc, score) in enumerate(chroma_results_scores, 1):
+    print(f"\n#{i} - Distance: {score:.4f}")
+    print(f"Ticket: {doc.metadata['ticket_id']}")
+    print(f"Category: {doc.metadata['category']}")
+
 
 # -----------------------------------------------------------------------------
 # MMR Search (Maximal Marginal Relevance)
@@ -515,11 +555,24 @@ print("="*80)
 # We want to search ONLY authentication-related tickets
 # -----------------------------------------------------------------------------
 print("\nSearching only in 'Authentication' category:")
-filtered_results = chroma_store.similarity_search(
+## Exercise 4: Try Different Metadata Filters (Easy)
+##**Task**: Search only in a specific category.
+'''filtered_results = chroma_store.similarity_search(
     query,
     k=3,
     filter={"category": "Authentication"}  # Only match this category
+)'''
+
+'''filter={"category": "Database"}
+filter={"category": "Performance"}
+filter={"category": "Email"}'''
+
+filtered_results = chroma_store.similarity_search(
+    query,
+    k=3,
+    filter={"category": "Database"}  # Only match this category
 )
+
 
 print(f"\nFiltered results ({len(filtered_results)}):")
 for i, doc in enumerate(filtered_results, 1):
@@ -527,6 +580,25 @@ for i, doc in enumerate(filtered_results, 1):
     print(f"Ticket: {doc.metadata['ticket_id']}")
     print(f"Category: {doc.metadata['category']}")
     print(f"Content: {doc.page_content[:100]}...")
+
+
+print("="*80)
+print("Search with combined filter")
+print("="*80)
+
+# Chroma uses $and for multiple conditions
+combined_filter = {"$and": [{"category": "Authentication"}, {"priority": "High"}]} 
+
+combined_filtered_result = chroma_store.similarity_search(
+    query="system not working",
+    k=3,
+    filter=combined_filter
+)
+print(f"Query: system not working")
+print(f"Filter: High priority + Authentication category")
+print(f"\ncombined_filtered_result ({len(combined_filtered_result)}):")
+for doc in combined_filtered_result:
+    print(f"  [{doc.metadata['priority']}] [{doc.metadata['category']}] {doc.metadata['ticket_id']}")
 
 # -----------------------------------------------------------------------------
 # Example 2: Filter by priority
@@ -590,6 +662,38 @@ store_recursive = Chroma.from_documents(
     collection_name="recursive_chunks"
 )
 
+## Exercise 8: Save and Load Vector Store (Medium)
+## **TODO**: Persist a vector store and reload it with minimal edits.
+
+print("="*80)
+print("building a vector store for excercise 8")
+print("="*80)
+
+my_store = Chroma.from_documents(
+    documents=documents,
+    embedding=embeddings_model,
+    collection_name="my_collection",
+    persist_directory="./my_chroma_db"
+)
+print("✓ Saved to ./my_chroma_db")
+
+# Step 2: Load it back
+print("\nLoading vector store...")
+loaded_store = Chroma(
+    persist_directory="./my_chroma_db",
+    embedding_function=embeddings_model,
+    collection_name="my_collection"
+)
+print("✓ Loaded from disk")
+
+# Step 3: Verify it works
+query = "login problem"
+results = loaded_store.similarity_search(query, k=3)
+print(f"\nSearch results for '{query}':")
+for doc in results:
+    print(f"  {doc.metadata['ticket_id']}: {doc.page_content[:50]}...")
+
+
 test_query = "Database connection failures"
 print(f"\nTest query: '{test_query}'")
 
@@ -597,7 +701,8 @@ print(f"\nTest query: '{test_query}'")
 stores = [
     ("Whole Documents", store_whole),
     ("Fixed Chunks", store_fixed),
-    ("Recursive Chunks", store_recursive)
+    ("Recursive Chunks", store_recursive),
+    ("My Collection", my_store)
 ]
 
 for name, store in stores:
